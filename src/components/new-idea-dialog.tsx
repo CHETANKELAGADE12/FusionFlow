@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +22,7 @@ import { Loader2, Wand2 } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
+import { useFormStatus } from 'react-dom';
 
 const NewIdeaSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
@@ -41,14 +42,22 @@ function useDebounce<T>(value: T, delay: number): T {
     return debouncedValue;
 }
 
+function SubmitButton() {
+    const { pending } = useFormStatus();
+    return (
+        <Button type="submit" disabled={pending}>
+            {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Submit Idea
+        </Button>
+    )
+}
+
 export function NewIdeaDialog({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const [isAiPending, startAiTransition] = useTransition();
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>([]);
   const { toast } = useToast();
   const { user } = useUser();
-  const router = useRouter();
 
   const form = useForm<NewIdeaFormValues>({
     resolver: zodResolver(NewIdeaSchema),
@@ -77,33 +86,20 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
     }
   }, [debouncedDescription, fetchAiCategories]);
 
-  const onSubmit = form.handleSubmit((data) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      formData.append('title', data.title);
-      formData.append('description', data.description);
-      formData.append('category', data.category || '');
-      formData.append('authorId', user.id);
-      
+  const onAction = async (formData: FormData) => {
       const result = await submitIdea({}, formData);
-
-      if (result?.message.startsWith('Error:')) {
-        toast({
-          variant: 'destructive',
-          title: 'Submission Failed',
-          description: result.message,
-        });
+      if (result?.message?.startsWith('Error:')) {
+          toast({
+              variant: 'destructive',
+              title: 'Submission Failed',
+              description: result.message,
+          });
       } else {
-        toast({
-          title: 'Success!',
-          description: 'Your idea has been submitted.',
-        });
+        // Successful submission will redirect, no toast needed
         form.reset();
         setOpen(false);
-        router.refresh();
       }
-    });
-  });
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -115,14 +111,14 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
             Share your innovative thoughts. Fill out the details below.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} className="grid gap-4 py-4">
+        <form action={onAction} className="grid gap-4 py-4">
+          <input type="hidden" name="authorId" value={user.id} />
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="title" className="text-right">
               Title
             </Label>
             <div className="col-span-3">
-              <Input id="title" {...form.register('title')} className="w-full" />
-              {form.formState.errors.title && <p className="text-red-500 text-xs mt-1">{form.formState.errors.title.message}</p>}
+              <Input id="title" name="title" className="w-full" required minLength={3} />
             </div>
           </div>
           <div className="grid grid-cols-4 items-start gap-4">
@@ -130,8 +126,13 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
               Description
             </Label>
             <div className="col-span-3">
-              <Textarea id="description" {...form.register('description')} className="min-h-32" />
-               {form.formState.errors.description && <p className="text-red-500 text-xs mt-1">{form.formState.errors.description.message}</p>}
+              <Controller
+                name="description"
+                control={form.control}
+                render={({ field }) => (
+                    <Textarea id="description" {...field} name="description" className="min-h-32" required minLength={10} />
+                )}
+                />
             </div>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
@@ -139,7 +140,13 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
               Category
             </Label>
              <div className="col-span-3">
-                <Input id="category" {...form.register('category')} className="w-full" />
+                <Controller
+                    name="category"
+                    control={form.control}
+                    render={({ field }) => (
+                         <Input id="category" {...field} name="category" className="w-full" />
+                    )}
+                 />
             </div>
           </div>
           { (isAiPending || suggestedCategories.length > 0) &&
@@ -161,14 +168,11 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
               Attachments
             </Label>
             <div className="col-span-3">
-              <Input id="attachments" type="file" {...form.register('attachments')} />
+              <Input id="attachments" type="file" name="attachments" />
             </div>
           </div>
         <DialogFooter>
-          <Button type="submit" disabled={isPending}>
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Submit Idea
-          </Button>
+            <SubmitButton />
         </DialogFooter>
         </form>
       </DialogContent>

@@ -4,6 +4,7 @@ import { categorizeIdea } from '@/ai/flows/categorize-idea';
 import { z } from 'zod';
 import { ideas, users } from '@/lib/data';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 
 const NewIdeaSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.'),
@@ -66,11 +67,16 @@ export async function submitIdea(prevState: any, formData: FormData) {
   // Revalidate paths to show the new idea
   revalidatePath('/');
   revalidatePath('/my-ideas');
+  revalidatePath(`/ideas/${newIdea.id}`);
 
-  return {
-    message: 'Idea submitted successfully!',
-    errors: {},
-  };
+  // No need for a return message if we redirect
+  // return {
+  //   message: 'Idea submitted successfully!',
+  //   errors: {},
+  // };
+
+  // Redirect to the dashboard to see the new idea
+  redirect('/');
 }
 
 export async function getIdeaById(id: string) {
