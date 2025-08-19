@@ -3,11 +3,13 @@
 import { categorizeIdea } from '@/ai/flows/categorize-idea';
 import { z } from 'zod';
 import { ideas, users } from '@/lib/data';
+import { revalidatePath } from 'next/cache';
 
 const NewIdeaSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.'),
   description: z.string().min(10, 'Description must be at least 10 characters long.'),
   category: z.string().min(1, 'Please select a category.'),
+  authorId: z.string(),
 });
 
 export async function getAiCategories(description: string): Promise<string[]> {
@@ -28,6 +30,7 @@ export async function submitIdea(prevState: any, formData: FormData) {
     title: formData.get('title'),
     description: formData.get('description'),
     category: formData.get('category'),
+    authorId: formData.get('authorId'),
   });
 
   if (!validatedFields.success) {
@@ -36,10 +39,33 @@ export async function submitIdea(prevState: any, formData: FormData) {
       message: 'Error: Please check the fields.',
     };
   }
+  
+  const author = users.find(u => u.id === validatedFields.data.authorId);
 
-  // Here you would typically save to a database.
-  // For this demo, we'll just log it.
-  console.log('New idea submitted:', validatedFields.data);
+  if (!author) {
+    return {
+      errors: {},
+      message: 'Error: Author not found.',
+    };
+  }
+
+  const newIdea = {
+    id: `idea-${Date.now()}`,
+    title: validatedFields.data.title,
+    description: validatedFields.data.description,
+    category: validatedFields.data.category,
+    author: author,
+    upvotes: 0,
+    comments: [],
+    status: 'Submitted' as const,
+    createdAt: new Date(),
+  };
+
+  ideas.unshift(newIdea);
+
+  // Revalidate paths to show the new idea
+  revalidatePath('/');
+  revalidatePath('/my-ideas');
 
   return {
     message: 'Idea submitted successfully!',

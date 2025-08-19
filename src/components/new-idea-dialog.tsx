@@ -20,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getAiCategories, submitIdea } from '@/app/actions';
 import { Loader2, Wand2 } from 'lucide-react';
 import { Badge } from './ui/badge';
+import { useUser } from '@/hooks/use-user';
+import { useRouter } from 'next/navigation';
 
 const NewIdeaSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
@@ -45,6 +47,8 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
   const [isAiPending, startAiTransition] = useTransition();
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>([]);
   const { toast } = useToast();
+  const { user } = useUser();
+  const router = useRouter();
 
   const form = useForm<NewIdeaFormValues>({
     resolver: zodResolver(NewIdeaSchema),
@@ -79,6 +83,7 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
       formData.append('title', data.title);
       formData.append('description', data.description);
       formData.append('category', data.category || '');
+      formData.append('authorId', user.id);
       
       const result = await submitIdea({}, formData);
 
@@ -95,6 +100,7 @@ export function NewIdeaDialog({ children }: { children: ReactNode }) {
         });
         form.reset();
         setOpen(false);
+        router.refresh();
       }
     });
   });
