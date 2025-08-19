@@ -1,16 +1,22 @@
+
 import { MainLayout } from '@/components/main-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IdeaCard } from '@/components/idea-card';
 import { ideas } from '@/lib/data';
 import { TrendingUp, CheckCircle, Lightbulb } from 'lucide-react';
+import { getIdeasForReview, getMyIdeas } from './actions';
 
-export default function Home() {
+export default async function Home() {
   const stats = [
     { title: 'Total Ideas', value: ideas.length, icon: Lightbulb },
     { title: 'Approved Ideas', value: ideas.filter(i => i.status === 'Approved').length, icon: CheckCircle },
     { title: 'Trending Category', value: 'Innovation', icon: TrendingUp },
   ];
+
+  const allIdeas = ideas;
+  const popularIdeas = [...ideas].sort((a,b) => b.upvotes - a.upvotes);
+  const recentIdeas = [...ideas].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
     <MainLayout>
@@ -40,21 +46,21 @@ export default function Home() {
             </TabsList>
             <TabsContent value="all" className="mt-6">
               <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-                {ideas.map((idea) => (
+                {allIdeas.map((idea) => (
                   <IdeaCard key={idea.id} idea={idea} />
                 ))}
               </div>
             </TabsContent>
             <TabsContent value="popular" className="mt-6">
                  <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-                {[...ideas].sort((a,b) => b.upvotes - a.upvotes).map((idea) => (
+                {popularIdeas.map((idea) => (
                   <IdeaCard key={idea.id} idea={idea} />
                 ))}
               </div>
             </TabsContent>
             <TabsContent value="recent" className="mt-6">
                  <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-                {[...ideas].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()).map((idea) => (
+                {recentIdeas.map((idea) => (
                   <IdeaCard key={idea.id} idea={idea} />
                 ))}
               </div>
