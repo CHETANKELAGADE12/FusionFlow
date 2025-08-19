@@ -18,12 +18,24 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useUser } from '@/hooks/use-user';
 import { User, Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export function UserNav() {
   const { user, setUser, availableUsers } = useUser();
+  const router = useRouter();
 
   const getInitials = (name: string) => {
     return name.split(' ').map((n) => n[0]).join('');
+  }
+
+  const handleRoleChange = (role: string) => {
+    const newUser = availableUsers.find(u => u.role === role);
+    if (newUser) {
+      setUser(newUser);
+      // Set a cookie to persist the role for server components
+      document.cookie = `user-role=${role}; path=/; max-age=604800`;
+      router.refresh();
+    }
   }
 
   return (
@@ -57,10 +69,7 @@ export function UserNav() {
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
                 <DropdownMenuSubContent>
-                    <DropdownMenuRadioGroup value={user.role} onValueChange={(role) => {
-                        const newUser = availableUsers.find(u => u.role === role);
-                        if (newUser) setUser(newUser);
-                    }}>
+                    <DropdownMenuRadioGroup value={user.role} onValueChange={handleRoleChange}>
                         {availableUsers.map(u => (
                              <DropdownMenuRadioItem key={u.id} value={u.role}>
                                 {u.role}
