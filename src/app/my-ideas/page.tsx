@@ -5,21 +5,43 @@ import { getMyIdeas } from '@/app/actions';
 import { Card } from '@/components/ui/card';
 import { headers } from 'next/headers';
 import { users } from '@/lib/data';
+import { User } from '@/lib/types';
 
 // This is a dummy way to get the current user. In a real app, this would be from a session.
-function getCurrentUser() {
-    const cookie = headers().get('cookie');
-    // A simple way to get a user, would be replaced by real auth
-    if (cookie?.includes('user-role=Admin')) return users.find(u => u.role === 'Admin');
-    if (cookie?.includes('user-role=Manager')) return users.find(u => u.role === 'Manager');
+function getCurrentUser(): User | undefined {
+    const cookieHeader = headers().get('cookie');
+    if (!cookieHeader) return users.find(u => u.role === 'Employee');
+
+    const userIdCookie = cookieHeader.split(';').find(c => c.trim().startsWith('user-id='));
+
+    if (userIdCookie) {
+        const userId = userIdCookie.split('=')[1];
+        return users.find(u => u.id === userId);
+    }
+
+    // Fallback for role-based cookie if user-id is not set
+    if (cookieHeader.includes('user-role=Admin')) return users.find(u => u.role === 'Admin');
+    if (cookieHeader.includes('user-role=Manager')) return users.find(u => u.role === 'Manager');
+    
     return users.find(u => u.role === 'Employee');
 }
 
 
 export default async function MyIdeasPage() {
-    // In a real app, you'd get the user from the session.
-    // For now, we'll simulate it based on a simple cookie or default.
-    const user = getCurrentUser() || users[0];
+    const user = getCurrentUser();
+    
+    if (!user) {
+        return (
+            <MainLayout>
+                <Card>
+                    <div className="text-center py-12 text-muted-foreground">
+                        <p>User not found. Please select a user.</p>
+                    </div>
+                </Card>
+            </MainLayout>
+        )
+    }
+
     const myIdeas = await getMyIdeas(user.id);
 
     return (

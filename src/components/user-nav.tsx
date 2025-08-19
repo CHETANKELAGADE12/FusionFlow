@@ -17,8 +17,9 @@ import {
   DropdownMenuRadioItem
 } from '@/components/ui/dropdown-menu';
 import { useUser } from '@/hooks/use-user';
-import { User, Check } from 'lucide-react';
+import { User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import type { User as UserType } from '@/lib/types';
 
 export function UserNav() {
   const { user, setUser, availableUsers } = useUser();
@@ -28,12 +29,13 @@ export function UserNav() {
     return name.split(' ').map((n) => n[0]).join('');
   }
 
-  const handleRoleChange = (role: string) => {
-    const newUser = availableUsers.find(u => u.role === role);
+  const handleUserChange = (userId: string) => {
+    const newUser = availableUsers.find(u => u.id === userId);
     if (newUser) {
       setUser(newUser);
-      // Set a cookie to persist the role for server components
-      document.cookie = `user-role=${role}; path=/; max-age=604800`;
+      // Set cookies to persist the user for server components
+      document.cookie = `user-role=${newUser.role}; path=/; max-age=604800`;
+      document.cookie = `user-id=${newUser.id}; path=/; max-age=604800`;
       router.refresh();
     }
   }
@@ -65,14 +67,14 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuSub>
             <DropdownMenuSubTrigger>
-                <span>Switch Role</span>
+                <span>Switch User</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
                 <DropdownMenuSubContent>
-                    <DropdownMenuRadioGroup value={user.role} onValueChange={handleRoleChange}>
+                    <DropdownMenuRadioGroup value={user.id} onValueChange={handleUserChange}>
                         {availableUsers.map(u => (
-                             <DropdownMenuRadioItem key={u.id} value={u.role}>
-                                {u.role}
+                             <DropdownMenuRadioItem key={u.id} value={u.id}>
+                                {u.name} ({u.role})
                              </DropdownMenuRadioItem>
                         ))}
                     </DropdownMenuRadioGroup>
