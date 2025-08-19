@@ -8,6 +8,7 @@ import { getMyIdeas } from '@/app/actions';
 import { useEffect, useState } from 'react';
 import type { Idea } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card } from '@/components/ui/card';
 
 function MyIdeasContent() {
   const { user } = useUser();
@@ -16,6 +17,7 @@ function MyIdeasContent() {
 
   useEffect(() => {
     if (user) {
+      setLoading(true);
       getMyIdeas(user.id).then((ideas) => {
         setMyIdeas(ideas);
         setLoading(false);
@@ -43,7 +45,11 @@ function MyIdeasContent() {
             ))}
             </div>
         ) : (
-            <p>You haven't submitted any ideas yet.</p>
+            <Card className="mt-6">
+                <div className="text-center py-12 text-muted-foreground">
+                    <p>You haven't submitted any ideas yet.</p>
+                </div>
+            </Card>
         )}
     </div>
   );
