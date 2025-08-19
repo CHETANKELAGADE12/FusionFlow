@@ -2,7 +2,7 @@
 
 import { categorizeIdea } from '@/ai/flows/categorize-idea';
 import { z } from 'zod';
-import { ideas } from '@/lib/data';
+import { ideas, users } from '@/lib/data';
 
 const NewIdeaSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.'),
@@ -49,4 +49,12 @@ export async function submitIdea(prevState: any, formData: FormData) {
 
 export async function getIdeaById(id: string) {
   return ideas.find((idea) => idea.id === id);
+}
+
+export async function getMyIdeas(userId: string) {
+    return ideas.filter(idea => idea.author.id === userId);
+}
+
+export async function getIdeasForReview() {
+    return ideas.filter(idea => idea.status === 'Submitted' || idea.status === 'Reviewed');
 }

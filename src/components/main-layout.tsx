@@ -1,3 +1,4 @@
+'use client';
 import {
   SidebarProvider,
   Sidebar,
@@ -11,8 +12,20 @@ import {
 import { Header } from '@/components/header';
 import { LayoutDashboard, Lightbulb, ClipboardList } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useUser } from '@/hooks/use-user';
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { user } = useUser();
+  const isManager = user.role === 'Manager' || user.role === 'Admin';
+
+  const menuItems = [
+    { href: '/', icon: LayoutDashboard, label: 'Dashboard', tooltip: 'Dashboard', active: pathname === '/' },
+    { href: '/my-ideas', icon: Lightbulb, label: 'My Ideas', tooltip: 'My Ideas', active: pathname === '/my-ideas' },
+    ...(isManager ? [{ href: '/awaiting-review', icon: ClipboardList, label: 'Awaiting Review', tooltip: 'Awaiting Review', active: pathname === '/awaiting-review' }] : [])
+  ];
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">
@@ -22,30 +35,16 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
               <Lightbulb className="size-8 text-primary" />
             </SidebarHeader>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive tooltip="Dashboard">
-                  <Link href="/">
-                    <LayoutDashboard />
-                    <span>Dashboard</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="My Ideas">
-                  <Link href="#">
-                    <Lightbulb />
-                    <span>My Ideas</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Awaiting Review">
-                  <Link href="#">
-                    <ClipboardList />
-                    <span>Awaiting Review</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {menuItems.map(item => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild isActive={item.active} tooltip={item.tooltip}>
+                    <Link href={item.href}>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
