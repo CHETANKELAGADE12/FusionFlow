@@ -67,13 +67,6 @@ export async function submitIdea(prevState: any, formData: FormData) {
   // Revalidate paths to show the new idea
   revalidatePath('/');
   revalidatePath('/my-ideas');
-  revalidatePath(`/ideas/${newIdea.id}`);
-
-  // No need for a return message if we redirect
-  // return {
-  //   message: 'Idea submitted successfully!',
-  //   errors: {},
-  // };
 
   // Redirect to the dashboard to see the new idea
   redirect('/');
