@@ -1,10 +1,8 @@
 'use server';
 
 import { categorizeIdea } from '@/ai/flows/categorize-idea';
-import { z } from 'zod';
-import { Idea } from '@/lib/sequelize';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { createIdea, getIdeaById, getAllIdeas, getMyIdeas, getIdeasForReview } from '@/lib/data';
 import { ideas, users } from '@/lib/data';
 
 const NewIdeaSchema = z.object({
@@ -28,6 +26,7 @@ export async function getAiCategories(description: string): Promise<string[]> {
 }
 
 export async function submitIdea(prevState: any, formData: FormData) {
+  const { createIdea } = await import('@/lib/data'); // Dynamically import to avoid issues with 'use server'
   const validatedFields = NewIdeaSchema.safeParse({
     title: formData.get('title'),
     description: formData.get('description'),
@@ -42,28 +41,18 @@ export async function submitIdea(prevState: any, formData: FormData) {
     };
   }
   
-  const author = users.find(u => u.id === validatedFields.data.authorId);
+  const { title, description, category, authorId } = validatedFields.data;
 
-  if (!author) {
+  try {
+    await createIdea({ title, description, category, authorId });
+  } catch (error) {
+    console.error('Error submitting idea:', error);
     return {
       errors: {},
-      message: 'Error: Author not found.',
+      message: 'Error submitting idea.',
     };
   }
 
-  const newIdea = {
-    id: `idea-${Date.now()}`,
-    title: validatedFields.data.title,
-    description: validatedFields.data.description,
-    category: validatedFields.data.category,
-    author: author,
-    upvotes: 0,
-    comments: [],
-    status: 'Submitted' as const,
-    createdAt: new Date(),
-  };
-
-  ideas.unshift(newIdea);
 
   // Revalidate paths to show the new idea
   revalidatePath('/');
@@ -71,20 +60,21 @@ export async function submitIdea(prevState: any, formData: FormData) {
 
   // Redirect to the dashboard to see the new idea
   redirect('/');
+
 }
 
 export async function getIdeaById(id: string) {
-  return ideas.find((idea) => idea.id === id);
+  return await getIdeaById(id);
 }
 
 export async function getMyIdeas(userId: string) {
-    return ideas.filter(idea => idea.author.id === userId);
+    return await getMyIdeas(userId);
 }
 
 export async function getIdeasForReview() {
-    return ideas.filter(idea => idea.status === 'Submitted' || idea.status === 'Reviewed');
+    return await getIdeasForReview();
 }
 
 export async function getAllIdeas() {
-    return ideas;
+    return await getAllIdeas();
 }
