@@ -3,20 +3,20 @@ import { MainLayout } from '@/components/main-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IdeaCard } from '@/components/idea-card';
-import { ideas } from '@/lib/data';
 import { TrendingUp, CheckCircle, Lightbulb } from 'lucide-react';
-import { getIdeasForReview, getMyIdeas } from './actions';
+import { getAllIdeas } from './actions';
 
 export default async function Home() {
+  const allIdeas = await getAllIdeas();
+  
   const stats = [
-    { title: 'Total Ideas', value: ideas.length, icon: Lightbulb },
-    { title: 'Approved Ideas', value: ideas.filter(i => i.status === 'Approved').length, icon: CheckCircle },
+    { title: 'Total Ideas', value: allIdeas.length, icon: Lightbulb },
+    { title: 'Approved Ideas', value: allIdeas.filter(i => i.status === 'Approved').length, icon: CheckCircle },
     { title: 'Trending Category', value: 'Innovation', icon: TrendingUp },
   ];
 
-  const allIdeas = ideas;
-  const popularIdeas = [...ideas].sort((a,b) => b.upvotes - a.upvotes);
-  const recentIdeas = [...ideas].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const popularIdeas = [...allIdeas].sort((a,b) => b.upvotes - a.upvotes);
+  const recentIdeas = [...allIdeas].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
     <MainLayout>
